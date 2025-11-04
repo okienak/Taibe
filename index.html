@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Okilink</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Reset & font */
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; }
+  body, html { height:100%; overflow:hidden; }
+  body { background: linear-gradient(135deg, #0B1D3D, #3A0CA3, #000000); color:white; display:flex; justify-content:center; align-items:center; }
+  
+  /* Glassmorphism container */
+  .container { background: rgba(255,255,255,0.1); backdrop-filter: blur(15px); border-radius:16px; padding:2rem; width:90%; max-width:500px; box-shadow:0 0 30px rgba(0,0,0,0.5); position:relative; z-index:1; }
+  
+  h1 { font-family:'Cinzel', serif; margin-bottom:1rem; font-size:2rem; text-align:center; }
+  textarea { width:100%; padding:0.5rem; border-radius:8px; border:none; resize:none; font-family:inherit; margin-bottom:1rem; height:120px; }
+  input { width:100%; padding:0.5rem; border-radius:8px; border:none; margin-bottom:1rem; }
+  button { background:#FFD700; color:#0B1D3D; border:none; padding:0.7rem 1rem; border-radius:8px; font-weight:600; cursor:pointer; transition:0.3s; }
+  button:hover { background:#FFC107; }
+  
+  /* Paste display */
+  .paste { background: rgba(255,255,255,0.15); padding:1rem; border-radius:12px; margin-top:1rem; white-space:pre-wrap; word-wrap:break-word; }
+  .paste a { color:#FFD700; text-decoration:underline; }
+
+  /* Floating create button */
+  .create-btn { position:fixed; bottom:2rem; right:2rem; background:#FFD700; color:#0B1D3D; border:none; padding:1rem 1.2rem; border-radius:50px; font-weight:700; cursor:pointer; box-shadow:0 5px 15px rgba(0,0,0,0.3); transition:0.3s; z-index:2; }
+  .create-btn:hover { background:#FFC107; }
+
+  /* Background animation */
+  canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="container" id="app">
+  <h1>Okilink</h1>
+  <input type="text" id="title" placeholder="Title (optional)">
+  <textarea id="content" placeholder="Your paste here..."></textarea>
+  <button id="createBtn">Create Paste</button>
+  <div id="pasteContainer"></div>
+</div>
+
+<button class="create-btn" id="newPasteBtn">Create New Paste</button>
+
+<script>
+  const titleInput = document.getElementById('title');
+  const contentInput = document.getElementById('content');
+  const createBtn = document.getElementById('createBtn');
+  const pasteContainer = document.getElementById('pasteContainer');
+  const newPasteBtn = document.getElementById('newPasteBtn');
+
+  // Load pastes from localStorage
+  let pastes = JSON.parse(localStorage.getItem('okilink_pastes') || '[]');
+
+  function savePastes() {
+    localStorage.setItem('okilink_pastes', JSON.stringify(pastes));
+  }
+
+  function renderPastes() {
+    pasteContainer.innerHTML = '';
+    pastes.slice().reverse().forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'paste';
+      div.innerHTML = `<strong>${p.title || ''}</strong>\n${autoLink(p.content)}`;
+      pasteContainer.appendChild(div);
+    });
+  }
+
+  function autoLink(text) {
+    return text.replace(/(https?:\/\/[^\s]+)/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+  }
+
+  createBtn.onclick = () => {
+    const content = contentInput.value.trim();
+    if(!content) { alert('Paste cannot be empty'); return; }
+    const paste = { title: titleInput.value.trim(), content };
+    pastes.push(paste);
+    savePastes();
+    renderPastes();
+    contentInput.value = '';
+    titleInput.value = '';
+  }
+
+  newPasteBtn.onclick = () => {
+    contentInput.value = '';
+    titleInput.value = '';
+    contentInput.focus();
+  }
+
+  renderPastes();
+
+  // Background particle animation
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const particles = [];
+  const particleCount = 100;
+
+  for(let i=0;i<particleCount;i++){
+    particles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*2+1,
+      dx: (Math.random()-0.5)*0.5,
+      dy: (Math.random()-0.5)*0.5
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fill();
+      p.x += p.dx;
+      p.y += p.dy;
+      if(p.x<0||p.x>canvas.width) p.dx*=-1;
+      if(p.y<0||p.y>canvas.height) p.dy*=-1;
+    });
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+  window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight});
+</script>
+
+</body>
+  </html>
+  
